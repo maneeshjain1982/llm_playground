@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light" />
+<title>Gemini Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Hanken+Grotesk:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="app">
+  <!-- ============================================================ -->
+  <!-- SIDEBAR                                                      -->
+  <!-- ============================================================ -->
+  <aside class="sidebar">
+    <a class="brand" href="#dashboard" data-nav="dashboard">
+      <svg class="brand-mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+        <circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="0.75"/>
+        <path d="M16 4.5 L17.6 14.4 L27.5 16 L17.6 17.6 L16 27.5 L14.4 17.6 L4.5 16 L14.4 14.4 Z" fill="currentColor"/>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">Gemini Playground</span>
+        <span class="brand-tag">vertex workbench &middot; v0.2</span>
+      </div>
+    </a>
+
+    <nav class="nav">
+      <div class="nav-group">
+        <span class="nav-title">Workbench</span>
+        <a class="nav-item" href="#dashboard" data-nav="dashboard">
+          <span class="nav-glyph">&#9680;</span><span>Dashboard</span>
+        </a>
+        <a class="nav-item" href="#playground" data-nav="playground">
+          <span class="nav-glyph">&#9671;</span><span>Playground</span>
+        </a>
+        <a class="nav-item" href="#validate" data-nav="validate">
+          <span class="nav-glyph">&#9672;</span><span>Validate prompt</span>
+          <span class="badge">new</span>
+        </a>
+        <a class="nav-item" href="#evals" data-nav="evals">
+          <span class="nav-glyph">&#9638;</span><span>Evaluations</span>
+        </a>
+      </div>
+
+      <div class="nav-group">
+        <span class="nav-title">Applications</span>
+        <div id="appsNav"><!-- populated dynamically from apps/_registry --></div>
+        <button class="nav-add" id="addAppBtn" type="button">
+          <span class="plus">+</span><span>New application</span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="sidebar-foot">
+      <span class="status-dot" id="statusDot"></span>
+      <span class="foot-text">Backend &middot; <em id="backendState">checking&hellip;</em></span>
+    </div>
+  </aside>
+
+  <!-- ============================================================ -->
+  <!-- MAIN                                                         -->
+  <!-- ============================================================ -->
+  <main class="canvas">
+    <header class="topbar">
+      <div class="crumb">
+        workspace <span class="sep">/</span> gemini-playground <span class="sep">/</span>
+        <span class="crumb-current" id="crumbView">dashboard</span>
+      </div>
+      <div class="topbar-tools">
+        <span class="clock" id="clock">&mdash; : &mdash; : &mdash;</span>
+        <div class="model-pill">
+          <span class="model-pill-label">model</span>
+          <select id="globalModel" class="model-select"></select>
+        </div>
+        <div class="avatar" title="signed in">R</div>
+      </div>
+    </header>
+
+    <div id="views">
+
+      <!-- ===================================================== -->
+      <!-- VIEW · DASHBOARD                                       -->
+      <!-- ===================================================== -->
+      <section class="view" data-view="dashboard">
+        <div class="view-head">
+          <span class="kicker">Overview &middot; &#8470; 01</span>
+          <h1 class="display">
+            Build, <em>validate</em>, and ship <br/>
+            Gemini applications.
+          </h1>
+          <p class="lede">
+            A single workbench for prompt prototyping on Vertex AI, production-prompt
+            validation against live inputs, and systematic evaluation across the
+            Gemini model family.
+          </p>
+        </div>
+
+        <section class="stat-row">
+          <article class="stat">
+            <span class="stat-label">prompt runs / 7d</span>
+            <span class="stat-value" data-counter="1284">0</span>
+            <span class="stat-delta ok">+18.2%</span>
+          </article>
+          <article class="stat">
+            <span class="stat-label">avg latency</span>
+            <span class="stat-value"><span data-counter="742">0</span><span class="stat-unit">ms</span></span>
+            <span class="stat-delta">p95 &middot; 1.4 s</span>
+          </article>
+          <article class="stat">
+            <span class="stat-label">token spend</span>
+            <span class="stat-value"><span class="stat-unit">$ </span><span data-counter="38.41" data-decimals="2">0</span></span>
+            <span class="stat-delta ok">&minus;6.1% w/w</span>
+          </article>
+          <article class="stat">
+            <span class="stat-label">eval pass rate</span>
+            <span class="stat-value"><span data-counter="92.4" data-decimals="1">0</span><span class="stat-unit">%</span></span>
+            <span class="stat-delta">12 suites</span>
+          </article>
+        </section>
+
+        <div class="dash-grid">
+          <article class="panel">
+            <header class="panel-head">
+              <div>
+                <span class="panel-kicker">Activity</span>
+                <h2 class="panel-title">Recent runs</h2>
+              </div>
+              <button class="ghost-link">View all <span aria-hidden="true">&#8599;</span></button>
+            </header>
+            <table class="runs">
+              <thead>
+                <tr>
+                  <th>id</th><th>application</th><th>model</th><th class="num">latency</th><th class="num">tokens</th><th>status</th>
+                </tr>
+              </thead>
+              <tbody id="runsBody"></tbody>
+            </table>
+          </article>
+
+          <article class="panel">
+            <header class="panel-head">
+              <div>
+                <span class="panel-kicker">Pulse</span>
+                <h2 class="panel-title">Latency &middot; 24h</h2>
+              </div>
+            </header>
+            <div class="spark" id="spark"></div>
+            <div class="spark-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>now</span></div>
+
+            <hr class="rule" />
+
+            <span class="panel-kicker">Quick start</span>
+            <div class="qs">
+              <button class="qs-row" data-go="playground">
+                <span>Open the playground</span><span class="arrow">&rarr;</span>
+              </button>
+              <button class="qs-row" data-go="validate">
+                <span>Validate a production prompt</span><span class="arrow">&rarr;</span>
+              </button>
+              <button class="qs-row" data-go="evals">
+                <span>Run an evaluation suite</span><span class="arrow">&rarr;</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- VIEW · PLAYGROUND                                      -->
+      <!-- ===================================================== -->
+      <section class="view" data-view="playground" hidden>
+        <div class="view-head">
+          <span class="kicker">Build &middot; &#8470; 02</span>
+          <h1 class="display">Playground <em>&mdash;</em> iterate freely.</h1>
+          <p class="lede">
+            A raw sandbox over Gemini. Full control of system instructions,
+            sampling, and tools. Save a session to spin it up as an app.
+          </p>
+        </div>
+
+        <div class="work-grid">
+          <article class="panel pad">
+            <header class="work-head">
+              <span class="mono small">session/playground.001</span>
+              <div class="head-tools">
+                <button class="btn ghost" id="pgSave">Save as App</button>
+                <button class="btn ghost" id="pgCode">View code</button>
+                <button class="btn solid" id="pgRun"><span class="play">&#9654;</span> Run</button>
+              </div>
+            </header>
+
+            <label class="field">
+              <span class="field-label">System prompt</span>
+              <textarea id="pgSys" rows="3" class="mono">You are a precise assistant. Prefer structured output. Cite sources when used.</textarea>
+            </label>
+
+            <label class="field">
+              <span class="field-label">User prompt</span>
+              <textarea id="pgUser" rows="5">Explain transformer attention to a backend engineer in 4 bullets.</textarea>
+            </label>
+
+            <div class="field">
+              <div class="field-row">
+                <span class="field-label">Response</span>
+                <div class="meta" id="pgMeta">
+                  <span>&mdash;</span>
+                </div>
+              </div>
+              <pre class="output" id="pgOut">Press <em>Run</em> to call Gemini.</pre>
+            </div>
+          </article>
+
+          <aside class="panel pad params">
+            <span class="panel-kicker">Parameters</span>
+
+            <label class="field">
+              <span class="field-label">Model</span>
+              <select id="pgModel" class="select"></select>
+            </label>
+
+            <label class="field">
+              <span class="field-label">Temperature <em class="val" id="pgTempV">0.70</em></span>
+              <input id="pgTemp" type="range" min="0" max="2" step="0.01" value="0.7" />
+            </label>
+
+            <label class="field">
+              <span class="field-label">Top-p <em class="val" id="pgTopPV">0.95</em></span>
+              <input id="pgTopP" type="range" min="0" max="1" step="0.01" value="0.95" />
+            </label>
+
+            <label class="field">
+              <span class="field-label">Max output tokens</span>
+              <input id="pgMaxTok" type="number" min="1" max="8192" value="2048" class="input"/>
+            </label>
+
+            <hr class="rule" />
+
+            <span class="panel-kicker">Tools</span>
+            <div class="tools-list">
+              <label class="toggle"><span>Web grounding</span><input type="checkbox" checked/><i></i></label>
+              <label class="toggle"><span>Code execution</span><input type="checkbox"/><i></i></label>
+              <label class="toggle"><span>JSON mode</span><input type="checkbox" id="pgJson"/><i></i></label>
+              <label class="toggle"><span>Safety filters</span><input type="checkbox" checked/><i></i></label>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- VIEW · VALIDATE                                        -->
+      <!-- ===================================================== -->
+      <section class="view" data-view="validate" hidden>
+        <div class="view-head">
+          <span class="kicker">Validate &middot; &#8470; 03</span>
+          <h1 class="display">Test <em>production prompts</em> on real inputs.</h1>
+          <p class="lede">
+            Paste your live prompt template, feed it text or an image, and run
+            a battery of structural, semantic, and policy checks before you ship.
+          </p>
+        </div>
+
+        <div class="work-grid two">
+          <article class="panel pad">
+            <div class="field-row tight">
+              <span class="panel-kicker">Production prompt</span>
+              <div class="head-tools">
+                <button class="btn ghost small">Load from registry</button>
+                <button class="btn ghost small">Pin version</button>
+              </div>
+            </div>
+            <textarea id="vlProdPrompt" rows="14" class="mono">
+# ROLE
+You are an underwriting assistant for a fintech KYC pipeline.
+
+# TASK
+Given a customer-submitted document (image or text), extract:
+name, dob, doc_type, doc_id, issuing_authority, expiry.
+Flag any mismatches.
+
+# OUTPUT (JSON)
+{ "fields": {...}, "flags": [...], "confidence": 0..1 }
+            </textarea>
+            <div class="prompt-meta mono small">v0.4.2 &middot; sha 2c91f0 &middot; last deployed 3d ago</div>
+          </article>
+
+          <article class="panel pad">
+            <div class="tab-row">
+              <button class="tab active" data-vltab="text">Text input</button>
+              <button class="tab" data-vltab="image">Image input</button>
+            </div>
+
+            <div data-vlpane="text">
+              <textarea id="vlText" rows="8" placeholder="Paste a real production-like input...">Driver's licence - name Ananya Verma, DOB 1992-06-14, DL no. DL-0420211234, issued by RTO Delhi, expiring 2031-06-13.</textarea>
+            </div>
+
+            <div data-vlpane="image" hidden>
+              <label class="drop">
+                <input type="file" id="vlImage" accept="image/*" hidden/>
+                <div class="drop-icon">&#8682;</div>
+                <div class="drop-title">Drop an image or click to upload</div>
+                <div class="drop-sub mono small">PNG &middot; JPG &middot; WEBP &mdash; up to 20 MB</div>
+                <div class="drop-name" id="vlImageName"></div>
+              </label>
+            </div>
+
+            <label class="field">
+              <span class="field-label">Expected output <em>(optional)</em></span>
+              <textarea id="vlExpected" rows="4" class="mono" placeholder='{"fields": {...}, "flags": [], "confidence": 0.95}'></textarea>
+            </label>
+
+            <div class="head-tools">
+              <button class="btn solid" id="vlRun"><span class="play">&#9654;</span> Run validation</button>
+              <button class="btn ghost">Compare 2 models</button>
+            </div>
+          </article>
+        </div>
+
+        <article class="panel pad span-2">
+          <header class="panel-head">
+            <div>
+              <span class="panel-kicker">Validation report</span>
+              <h2 class="panel-title" id="vlSummary">Awaiting run&hellip;</h2>
+            </div>
+            <div class="head-tools" id="vlPills">
+              <span class="pill muted">no run yet</span>
+            </div>
+          </header>
+          <table class="runs">
+            <thead>
+              <tr><th>check</th><th>result</th><th>detail</th><th></th></tr>
+            </thead>
+            <tbody id="vlChecksBody">
+              <tr><td colspan="4" class="empty">Run a validation to populate the report.</td></tr>
+            </tbody>
+          </table>
+        </article>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- VIEW · EVALS                                           -->
+      <!-- ===================================================== -->
+      <section class="view" data-view="evals" hidden>
+        <div class="view-head">
+          <span class="kicker">Evaluate &middot; &#8470; 04</span>
+          <h1 class="display">Eval suites &amp; <em>model comparison</em>.</h1>
+          <p class="lede">
+            Run a labelled dataset against two models or prompt versions
+            side-by-side. Scores combine structural, semantic, and LLM-as-judge metrics.
+          </p>
+        </div>
+
+        <div class="stat-row three">
+          <article class="stat">
+            <span class="stat-label">pass rate</span>
+            <span class="stat-value"><span data-counter="92.4" data-decimals="1">0</span><span class="stat-unit">%</span></span>
+            <span class="stat-delta ok">+3.1 vs last run</span>
+          </article>
+          <article class="stat">
+            <span class="stat-label">judge mean</span>
+            <span class="stat-value"><span data-counter="4.41" data-decimals="2">0</span><span class="stat-unit">/5</span></span>
+            <span class="stat-delta">n=240 &middot; &sigma; 0.62</span>
+          </article>
+          <article class="stat">
+            <span class="stat-label">regressions</span>
+            <span class="stat-value"><span data-counter="3">0</span></span>
+            <span class="stat-delta warn">vs v0.4.1</span>
+          </article>
+        </div>
+
+        <article class="panel">
+          <header class="panel-head pad-h">
+            <div class="row-align">
+              <span class="mono small">suite/support_tickets_v3</span>
+              <span class="pill">240 cases</span>
+            </div>
+            <div class="head-tools">
+              <span class="mono small ink-3">A</span>
+              <select id="evalA" class="select"></select>
+              <span class="mono small ink-3">vs B</span>
+              <select id="evalB" class="select"></select>
+              <button class="btn solid"><span class="play">&#9654;</span> Run suite</button>
+            </div>
+          </header>
+          <table class="runs evals-table">
+            <thead>
+              <tr><th>case</th><th>input</th><th>expected</th><th>model A</th><th>model B</th><th>verdict</th></tr>
+            </thead>
+            <tbody id="evalsBody"></tbody>
+          </table>
+        </article>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- APP VIEWS (one section per app, mounted by app.js)     -->
+      <!-- ===================================================== -->
+      <div id="appViews"></div>
+
+    </div>
+  </main>
+</div>
+
+<!-- ============================================================ -->
+<!-- NEW APPLICATION MODAL                                       -->
+<!-- ============================================================ -->
+<div class="modal-backdrop" id="addAppModal" hidden>
+  <div class="modal" role="dialog" aria-labelledby="addAppTitle">
+    <header class="modal-head">
+      <h2 id="addAppTitle">New application</h2>
+      <p>Create a custom Gemini-backed app. It gets its own page in the sidebar.</p>
+    </header>
+    <div class="modal-body">
+      <label class="field">
+        <span class="field-label">Name</span>
+        <input id="naName" class="input" placeholder="e.g. Translator" maxlength="40"/>
+      </label>
+      <label class="field">
+        <span class="field-label">Glyph <em>(any single character)</em></span>
+        <input id="naGlyph" class="input" placeholder="◇" maxlength="2" value="◇"/>
+      </label>
+      <label class="field">
+        <span class="field-label">System prompt</span>
+        <textarea id="naSys" rows="5" class="mono" placeholder="You are a careful translator. Translate the user's text into French, preserving tone..."></textarea>
+      </label>
+      <label class="field">
+        <span class="field-label">Input label</span>
+        <input id="naInputLabel" class="input" placeholder="Text to translate" value="Input"/>
+      </label>
+      <label class="field">
+        <span class="field-label">Default model</span>
+        <select id="naModel" class="select"></select>
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="naCancel">Cancel</button>
+      <button class="btn solid" id="naCreate">Create application</button>
+    </div>
+  </div>
+</div>
+
+<!-- Application modules -->
+<script src="apps/_registry.js" defer></script>
+<script src="apps/summarize.js" defer></script>
+<script src="apps/vision.js" defer></script>
+<script src="apps/imagegen.js" defer></script>
+<script src="apps/custom.js" defer></script>
+<!-- Shell (router + dashboard + bootstrap) -->
+<script src="app.js" defer></script>
+</body>
+</html>
